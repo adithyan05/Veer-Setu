@@ -1,0 +1,10 @@
+
+services:
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: veer-setu-nagios
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    volumes:
+      - ./config/conf.d:/opt/nagios/etc/conf.d

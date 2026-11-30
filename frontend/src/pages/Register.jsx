@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import {
   ShieldCheck,
   User,
@@ -11,8 +12,11 @@ import {
   MapPin,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2
+  CheckCircle2,
+  LoaderCircle
 } from "lucide-react";
+
+const API_URL = "http://127.0.0.1:8000";
 
 const initialForm = {
   fullName: "",
@@ -34,13 +38,22 @@ function Register() {
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const updateField = (event) => {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
+
+    if (error) {
+      setError("");
+    }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -59,8 +72,52 @@ function Register() {
       return;
     }
 
-    // Backend and database integration will be added next.
-    setSubmitted(true);
+    if (!form.serviceYears || Number(form.serviceYears) < 1) {
+      setError("Please enter valid years of service.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const payload = {
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        branch: form.branch,
+        rank: form.rank,
+        serviceYears: Number(form.serviceYears),
+        serviceDescription: form.serviceDescription.trim(),
+        skills: form.skills.trim(),
+        education: form.education.trim(),
+        certifications: form.certifications.trim(),
+        preferredRoles: form.preferredRoles.trim(),
+        preferredLocation: form.preferredLocation.trim()
+      };
+
+      const response = await axios.post(
+        `${API_URL}/api/auth/register`,
+        payload
+      );
+
+      if (response.status === 201) {
+        setSubmitted(true);
+      }
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setError(
+          "This email is already registered. Please use another email or log in."
+        );
+      } else if (err.response?.data?.detail) {
+        setError(err.response.data.detail);
+      } else {
+        setError(
+          "Unable to register. Please check that the backend server is running."
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -73,12 +130,19 @@ function Register() {
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-950 text-amber-400">
         <Icon size={22} />
       </div>
+
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
           Section {number}
         </p>
-        <h2 className="mt-1 text-xl font-bold text-blue-950">{title}</h2>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+
+        <h2 className="mt-1 text-xl font-bold text-blue-950">
+          {title}
+        </h2>
+
+        <p className="mt-1 text-sm text-slate-500">
+          {description}
+        </p>
       </div>
     </div>
   );
@@ -87,20 +151,45 @@ function Register() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
         <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-lg">
-          <CheckCircle2 className="mx-auto text-green-600" size={55} />
+          <CheckCircle2
+            className="mx-auto text-green-600"
+            size={55}
+          />
+
           <h1 className="mt-5 text-2xl font-bold text-blue-950">
-            Registration form completed!
+            Registration Successful!
           </h1>
+
           <p className="mt-3 leading-7 text-slate-600">
-            Your information has passed frontend validation.
-            Database registration will be enabled when we connect FastAPI and PostgreSQL.
+            Your veteran profile has been successfully saved to the Veer Setu
+            database. You can now continue to the login page.
           </p>
-          <button
-            onClick={() => setSubmitted(false)}
-            className="mt-7 rounded-lg bg-blue-950 px-6 py-3 font-semibold text-white"
-          >
-            Review Details
-          </button>
+
+          <div className="mt-6 rounded-lg bg-slate-50 p-4 text-left">
+            <p className="text-xs font-semibold uppercase text-slate-500">
+              Registered email
+            </p>
+
+            <p className="mt-1 font-semibold text-blue-950">
+              {form.email}
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/login"
+              className="flex flex-1 items-center justify-center rounded-lg bg-blue-950 px-6 py-3 font-semibold text-white transition hover:bg-blue-900"
+            >
+              Login Now
+            </Link>
+
+            <Link
+              to="/"
+              className="flex flex-1 items-center justify-center rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Back to Home
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -116,17 +205,22 @@ function Register() {
             <div className="rounded-xl bg-blue-950 p-3 text-amber-400">
               <ShieldCheck size={25} />
             </div>
+
             <div>
               <h1 className="text-xl font-bold tracking-wide text-blue-950">
                 VEER SETU
               </h1>
+
               <p className="text-xs text-slate-500">
                 Veteran Career Platform
               </p>
             </div>
           </Link>
 
-          <Link to="/" className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-950">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-950"
+          >
             <ArrowLeft size={17} />
             Back to Home
           </Link>
@@ -138,9 +232,11 @@ function Register() {
         <p className="text-sm font-bold uppercase tracking-widest text-amber-400">
           Join Veer Setu
         </p>
+
         <h1 className="mt-3 text-3xl font-bold text-white md:text-4xl">
           Begin Your Next Chapter
         </h1>
+
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
           Tell us about your service, experience and skills.
           We will help connect your military experience with civilian opportunities.
@@ -171,10 +267,16 @@ function Register() {
             />
 
             <div className="grid gap-5 md:grid-cols-2">
+
               <div className="md:col-span-2">
-                <label className={labelClass}>Full Name *</label>
+                <label className={labelClass}>
+                  Full Name *
+                </label>
+
                 <input
                   required
+                  minLength={2}
+                  maxLength={150}
                   name="fullName"
                   value={form.fullName}
                   onChange={updateField}
@@ -184,7 +286,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Email Address *</label>
+                <label className={labelClass}>
+                  Email Address *
+                </label>
+
                 <input
                   required
                   type="email"
@@ -197,7 +302,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Password *</label>
+                <label className={labelClass}>
+                  Password *
+                </label>
+
                 <input
                   required
                   type="password"
@@ -211,7 +319,10 @@ function Register() {
               </div>
 
               <div className="md:col-span-2">
-                <label className={labelClass}>Confirm Password *</label>
+                <label className={labelClass}>
+                  Confirm Password *
+                </label>
+
                 <input
                   required
                   type="password"
@@ -222,6 +333,7 @@ function Register() {
                   placeholder="Re-enter your password"
                 />
               </div>
+
             </div>
           </section>
 
@@ -239,7 +351,10 @@ function Register() {
             <div className="grid gap-5 md:grid-cols-2">
 
               <div>
-                <label className={labelClass}>Service Branch *</label>
+                <label className={labelClass}>
+                  Service Branch *
+                </label>
+
                 <select
                   required
                   name="branch"
@@ -255,7 +370,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Last Rank Held *</label>
+                <label className={labelClass}>
+                  Last Rank Held *
+                </label>
+
                 <select
                   required
                   name="rank"
@@ -264,6 +382,7 @@ function Register() {
                   className={inputClass}
                 >
                   <option value="">Select your rank</option>
+
                   <optgroup label="Indian Army">
                     <option>Sepoy</option>
                     <option>Naik</option>
@@ -281,6 +400,7 @@ function Register() {
                     <option>Lieutenant General</option>
                     <option>General</option>
                   </optgroup>
+
                   <optgroup label="Indian Navy">
                     <option>Leading Seaman</option>
                     <option>Petty Officer</option>
@@ -296,6 +416,7 @@ function Register() {
                     <option>Vice Admiral</option>
                     <option>Admiral</option>
                   </optgroup>
+
                   <optgroup label="Indian Air Force">
                     <option>Aircraftman</option>
                     <option>Leading Aircraftman</option>
@@ -318,7 +439,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Years of Service *</label>
+                <label className={labelClass}>
+                  Years of Service *
+                </label>
+
                 <input
                   required
                   type="number"
@@ -333,7 +457,10 @@ function Register() {
               </div>
 
               <div className="md:col-span-2">
-                <label className={labelClass}>Service Experience</label>
+                <label className={labelClass}>
+                  Service Experience
+                </label>
+
                 <textarea
                   name="serviceDescription"
                   value={form.serviceDescription}
@@ -343,6 +470,7 @@ function Register() {
                   placeholder="Describe your responsibilities, appointments, achievements and areas of service..."
                 />
               </div>
+
             </div>
           </section>
 
@@ -358,8 +486,12 @@ function Register() {
             />
 
             <div className="space-y-5">
+
               <div>
-                <label className={labelClass}>Military and Professional Skills *</label>
+                <label className={labelClass}>
+                  Military and Professional Skills *
+                </label>
+
                 <textarea
                   required
                   name="skills"
@@ -372,7 +504,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Educational Qualifications *</label>
+                <label className={labelClass}>
+                  Educational Qualifications *
+                </label>
+
                 <textarea
                   required
                   name="education"
@@ -385,7 +520,10 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Certifications and Training</label>
+                <label className={labelClass}>
+                  Certifications and Training
+                </label>
+
                 <textarea
                   name="certifications"
                   value={form.certifications}
@@ -395,6 +533,7 @@ function Register() {
                   placeholder="Enter relevant certifications and training courses..."
                 />
               </div>
+
             </div>
           </section>
 
@@ -410,8 +549,12 @@ function Register() {
             />
 
             <div className="space-y-5">
+
               <div>
-                <label className={labelClass}>Preferred Job Roles *</label>
+                <label className={labelClass}>
+                  Preferred Job Roles *
+                </label>
+
                 <textarea
                   required
                   name="preferredRoles"
@@ -424,9 +567,16 @@ function Register() {
               </div>
 
               <div>
-                <label className={labelClass}>Preferred Job Location *</label>
+                <label className={labelClass}>
+                  Preferred Job Location *
+                </label>
+
                 <div className="relative">
-                  <MapPin className="absolute left-4 top-5 text-slate-400" size={18} />
+                  <MapPin
+                    className="absolute left-4 top-5 text-slate-400"
+                    size={18}
+                  />
+
                   <input
                     required
                     name="preferredLocation"
@@ -437,26 +587,45 @@ function Register() {
                   />
                 </div>
               </div>
+
             </div>
           </section>
 
+          {/* Error Message */}
           {error && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
               {error}
             </div>
           )}
 
+          {/* Submit Button */}
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-950 px-6 py-4 font-bold text-white transition hover:bg-blue-900"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-950 px-6 py-4 font-bold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Complete Registration
-            <ArrowRight size={19} />
+            {loading ? (
+              <>
+                <LoaderCircle size={19} className="animate-spin" />
+                Registering...
+              </>
+            ) : (
+              <>
+                Complete Registration
+                <ArrowRight size={19} />
+              </>
+            )}
           </button>
 
           <p className="text-center text-sm text-slate-500">
             Already registered?{" "}
-            <Link to="/login" className="font-bold text-amber-700 hover:underline">
+            <Link
+              to="/login"
+              className="font-bold text-amber-700 hover:underline"
+            >
               Login here
             </Link>
           </p>

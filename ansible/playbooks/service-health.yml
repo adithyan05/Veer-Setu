@@ -1,0 +1,35 @@
+
+---
+- name: Veer Setu Application Health Check
+  hosts: local
+  connection: local
+  become: false
+
+  tasks:
+    - name: Check frontend availability
+      ansible.builtin.uri:
+        url: http://localhost:8080
+        method: GET
+        status_code: 200
+      register: frontend_health
+
+    - name: Check backend availability
+      ansible.builtin.uri:
+        url: http://localhost:8000/api/health
+        method: GET
+        status_code: 200
+      register: backend_health
+
+    - name: Check PostgreSQL port availability
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 5433
+        state: started
+        timeout: 10
+
+    - name: Display application health summary
+      ansible.builtin.debug:
+        msg:
+          - "Frontend: HTTP {{ frontend_health.status }}"
+          - "Backend: HTTP {{ backend_health.status }}"
+          - "PostgreSQL: Port 5433 is accepting connections"

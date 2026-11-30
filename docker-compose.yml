@@ -1,0 +1,47 @@
+
+services:
+  db:
+    image: postgres:18
+    container_name: veer-setu-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: veer_setu_db
+      POSTGRES_USER: veer_setu_user
+      POSTGRES_PASSWORD: veer_setu_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veer_setu_user -d veer_setu_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: veer-setu-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://veer_setu_user:veer_setu_dev_password@db:5432/veer_setu_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: veer-setu-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

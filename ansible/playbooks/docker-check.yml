@@ -1,0 +1,25 @@
+
+---
+- name: Veer Setu Docker Container Health Check
+  hosts: local
+  connection: local
+  become: false
+
+  tasks:
+    - name: Check Docker service connectivity
+      ansible.builtin.command: docker info
+      register: docker_status
+      changed_when: false
+
+    - name: Display Docker connection status
+      ansible.builtin.debug:
+        msg: "Docker Engine is accessible from Ansible."
+
+    - name: Get running Docker containers
+      ansible.builtin.command: docker ps --format "{{ '{{' }}.Names{{ '}}' }}"
+      register: running_containers
+      changed_when: false
+
+    - name: Display running containers
+      ansible.builtin.debug:
+        var: running_containers.stdout_lines
